@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Add Data - Tax Power GST</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      margin: 20px;
+      background: #f5f6fa;
+    }
+    header {
+      text-align: center;
+      padding: 15px;
+      background: #273c75;
+      color: white;
+      font-size: 24px;
+      font-weight: bold;
+    }
+    .form-container {
+      margin-top: 20px;
+      background: #fff;
+      padding: 20px;
+      border-radius: 8px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+      text-align: center;
+    }
+    .form-container input {
+      padding: 8px;
+      margin: 8px;
+      width: 250px;
+    }
+    .form-container button {
+      padding: 8px 16px;
+      margin: 10px;
+      background: #44bd32;
+      color: white;
+      border: none;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+    .form-container button:hover {
+      background: #218c74;
+    }
+    .back-btn {
+      background: #e84118;
+    }
+    .address-group {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+    .address-group input {
+      flex: 1 1 200px;
+    }
+  </style>
+</head>
+<body>
+  <header>Add Business Data - Tax Power GST</header>
+
+  <!-- Form -->
+  <div class="form-container">
+    <input type="text" id="businessName" placeholder="Business Name" required>
+    <input type="text" id="proprietorName" placeholder="Proprietor Name" required>
+    <input type="text" id="mobileNo" placeholder="Mobile No" required>
+
+    <h3>Address</h3>
+    <div class="address-group">
+      <input type="text" id="buildingNo" placeholder="Building/Flat No" required>
+      <input type="text" id="street" placeholder="Road/Street" required>
+      <input type="text" id="district" placeholder="District/City" required>
+    </div>
+
+    <br>
+    <button onclick="addData()">Submit</button>
+    <button class="back-btn" onclick="goBack()">Back to Homepage</button>
+  </div>
+
+  <script>
+    async function addData() {
+      const businessName = document.getElementById("businessName").value;
+      const proprietorName = document.getElementById("proprietorName").value;
+      const mobile = document.getElementById("mobileNo").value;
+      const building = document.getElementById("buildingNo").value;
+      const road = document.getElementById("street").value;
+      const city = document.getElementById("district").value;
+
+      if (businessName && proprietorName && mobile && building && road && city) {
+        try {
+          const response = await fetch("http://localhost:3000/api/records", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+              businessName,
+              proprietorName,
+              mobile,
+              address: {
+                building,
+                road,
+                city
+              }
+            })
+          });
+
+          if (response.ok) {
+            // Clear form
+            document.getElementById("businessName").value = "";
+            document.getElementById("proprietorName").value = "";
+            document.getElementById("mobileNo").value = "";
+            document.getElementById("buildingNo").value = "";
+            document.getElementById("street").value = "";
+            document.getElementById("district").value = "";
+
+            alert("Record added successfully!");
+          } else {
+            alert("Failed to add record. Please try again.");
+          }
+        } catch (error) {
+          console.error("Error adding record:", error);
+          alert("Error adding record. Please try again.");
+        }
+      } else {
+        alert("Please fill all fields!");
+      }
+    }
+
+    function goBack() {
+      window.location.href = "homepage.html"; 
+    }
+  </script>
+</body>
+</html>

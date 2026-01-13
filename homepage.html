@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Tax Power GST</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      margin: 20px;
+      background: #f5f6fa;
+    }
+    header {
+      text-align: center;
+      padding: 15px;
+      background: #273c75;
+      color: white;
+      font-size: 24px;
+      font-weight: bold;
+      border-radius: 8px;
+    }
+    nav {
+      margin: 20px 0;
+      text-align: center;
+    }
+    select, input, button {
+      padding: 8px;
+      font-size: 16px;
+      border-radius: 5px;
+      border: 1px solid #dcdde1;
+      margin: 0 5px;
+    }
+    button {
+      background-color: #44bd32;
+      color: white;
+      cursor: pointer;
+      border: none;
+    }
+    button:hover {
+      background-color: #4cd137;
+    }
+    table {
+      margin-top: 30px;
+      width: 100%;
+      border-collapse: collapse;
+      background: white;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+    }
+    th, td {
+      border: 1px solid #dcdde1;
+      padding: 10px;
+      text-align: center;
+    }
+    th {
+      background: #718093;
+      color: white;
+    }
+    #searchContainer {
+      text-align: center;
+      margin-bottom: 20px;
+    }
+  </style>
+</head>
+<body>
+  <header>Tax Power GST</header>
+  
+  <nav>
+    <label for="menu">Choose an option: </label>
+    <select id="menu" onchange="navigatePage()">
+      <option value="">--Select--</option>
+      <option value="addData">Add Data</option>
+    </select>
+  </nav>
+
+  <!-- Search bar -->
+  <div id="searchContainer">
+    <input type="text" id="searchInput" placeholder="Search by Name or Email">
+    <button onclick="searchData()">Search</button>
+    <button onclick="loadData()">Show All</button>
+  </div>
+
+  <!-- Table for records -->
+  <table id="dataTable">
+    <thead>
+      <tr>
+        <th>Name</th>
+        <th>Email</th>
+        <th>Phone</th>
+      </tr>
+    </thead>
+    <select id="yearDropdown" style="position:absolute; display:none;">
+  <option>2023-24</option>
+  <option>2024-25</option>
+  <option>2025-26</option>
+  <option>2026-27</option>
+</select>
+
+    <tbody>
+      <!-- Data will appear here -->
+    </tbody>
+  </table>
+
+  <script>
+    function navigatePage() {
+      const menu = document.getElementById("menu").value;
+      if (menu === "addData") {
+        window.location.href = "addData.html"; 
+      }
+    }
+
+    // Load all records from backend
+    async function loadData(filteredData) {
+      const tableBody = document.getElementById("dataTable").getElementsByTagName("tbody")[0];
+      tableBody.innerHTML = "";
+
+      let data;
+      if (filteredData) {
+        data = filteredData;
+      } else {
+        try {
+          const res = await fetch("http://localhost:3000/api/records");
+          if (!res.ok) {
+            throw new Error(`HTTP error! status: ${res.status}`);
+          }
+          data = await res.json();
+          console.log("Data fetched:", data);
+        } catch (err) {
+          console.error("Error fetching data:", err);
+          data = [];
+        }
+      }
+
+      if (!data || data.length === 0) {
+        const row = tableBody.insertRow();
+        const cell = row.insertCell(0);
+        cell.colSpan = 3;
+        cell.innerText = "No records found.";
+        cell.style.textAlign = "center";
+      } else {
+        data.forEach(record => {
+          const row = tableBody.insertRow();
+          row.insertCell(0).innerText = record.name || record.businessName || "-";
+          const proprietorCell = row.insertCell(1);
+proprietorCell.innerText = record.email || record.proprietorName || "-";
+
+// Add double-click event
+proprietorCell.addEventListener("dblclick", function (event) {
+  showYearDropdown(event, record);
+});
+
+          row.insertCell(2).innerText = record.phone || record.mobile || "-";
+        });
+      }
+    }
+
+    // Search from backend
+    async function searchData() {
+      const query = document.getElementById("searchInput").value.trim();
+      if (!query) return loadData();
+
+      try {
+        const res = await fetch(`http://localhost:3000/api/records/search?q=${encodeURIComponent(query)}`);
+        if (!res.ok) {
+          throw new Error(`HTTP error! status: ${res.status}`);
+        }
+        const data = await res.json();
+        console.log("Search results:", data);
+        loadData(data);
+      } catch (err) {
+        console.error("Search error:", err);
+      }
+    }
+
+    window.onload = () => loadData();
+    function showYearDropdown(event, record) {
+  const dropdown = document.getElementById("yearDropdown");
+
+  // Position dropdown near the clicked cell
+  dropdown.style.left = event.pageX + "px";
+  dropdown.style.top = event.pageY + "px";
+  dropdown.style.display = "block";
+
+  // When user selects a year
+  dropdown.onchange = async function () {
+    const selectedYear = dropdown.value;
+    dropdown.style.display = "none";
+
+    console.log("Selected year:", selectedYear);
+
+    // 👉 If you want to update backend:
+    try {
+      const res = await fetch(`http://localhost:3000/api/records/year/${record._id}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ accountingYear: selectedYear })
+      });
+
+      if (!res.ok) throw new Error("Year update failed");
+
+      alert("Accounting year saved!");
+    } catch (err) {
+      console.error(err);
+    }
+  };
+}
+
+  </script>
+</body>
+</html>
